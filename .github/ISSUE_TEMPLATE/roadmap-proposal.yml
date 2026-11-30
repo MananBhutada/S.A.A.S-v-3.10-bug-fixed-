@@ -1,0 +1,46 @@
+name: Roadmap proposal
+description: Propose a technical improvement or deployment/adoption capability for S.A.A.S.
+title: "[Roadmap] "
+labels: ["roadmap"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for proposals related to the S.A.A.S. future-work roadmap. Please distinguish existing capabilities from proposed work.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What operational, research, or deployment need would this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+      description: Describe the change and which roadmap item it relates to, if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and dependencies
+      description: Include available data, user feedback, field evidence, integrations, or hardware dependencies.
+    validations:
+      required: false
+  - type: textarea
+    id: success
+    attributes:
+      label: Measurable outcome
+      description: How could we evaluate whether this proposal worked?
+    validations:
+      required: true
+  - type: checkboxes
+    id: boundaries
+    attributes:
+      label: System boundaries
+      options:
+        - label: I have identified whether this is a prototype, proposed capability, or production requirement.
+          required: true
+        - label: I have considered data provenance, privacy, and operational safety where relevant.
+          required: true
