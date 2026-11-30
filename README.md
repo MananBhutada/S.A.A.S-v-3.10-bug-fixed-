@@ -13,6 +13,8 @@
 
 ---
 Live at - https://saas-v-310-bug-fixed-production.up.railway.app/dashboard
+
+**Roadmap:** See [Future Work & Product Roadmap](docs/future-work.md) for proposed technical advancements and deployment/adoption directions.
 ## 🌍 Overview
 
 **Project S.A.A.S. — Smart Atmospheric Analysis & Suppression** is a modular AI + IoT platform engineered to transform conventional air-quality monitoring into a **predictive, intelligent, coordinated, and actionable environmental management system**.
