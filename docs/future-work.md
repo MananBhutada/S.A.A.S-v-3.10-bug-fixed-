@@ -24,21 +24,25 @@ Explore compact inference and local decision-support components for constrained 
 
 Extend the device interface with authenticated status reporting, command identifiers, timestamps, health signals, and acknowledgement handling. Distinguish requested, accepted, executed, failed, and verified states. Where suitable sensors and field trials exist, evaluate post-intervention changes against baseline conditions rather than treating a command or dashboard flag as proof of impact.
 
+### 6. Cross-city benchmarking and privacy-aware learning
+
+Create evaluation tools that compare model and governance performance across participating locations without assuming that their sensors, pollutant profiles, or operating conditions are interchangeable. Where data-sharing agreements permit, investigate privacy-aware collaborative training or federated evaluation so institutions can benefit from broader evidence while retaining control over sensitive local datasets.
+
 ## B. Deployment and adoption pathways
 
-### 6. Role-based workspaces for operational teams
+### 7. Role-based workspaces for operational teams
 
 Provide configurable views for ward operators, analysts, and administrators, with permissions and information tailored to each role. Support multi-ward oversight while preserving a clear record of who viewed, acknowledged, or changed an operational item.
 
-### 7. Repeatable city and institution deployments
+### 8. Repeatable city and institution deployments
 
 Package deployment profiles that allow a municipal body, campus, industrial estate, or research institution to configure its own geography, data providers, thresholds, and notification channels. Add onboarding checks, configuration validation, health monitoring, and documented support boundaries to reduce the effort required for each new deployment.
 
-### 8. Interoperable data and service integrations
+### 9. Interoperable data and service integrations
 
 Offer documented, permissioned APIs and integration adapters for approved environmental data providers, institutional systems, and existing operations platforms. Define usage limits, data provenance, retention, and service-level expectations so integrations can be adopted sustainably without weakening data governance.
 
-### 9. Decision-support reports and longitudinal insights
+### 10. Decision-support reports and longitudinal insights
 
 Add scheduled, exportable reports for ward trends, forecast performance, policy-stage history, data completeness, and verified intervention outcomes. Make it easier for institutions to use consistent evidence in internal reviews, planning cycles, research collaborations, and environmental programme assessments.
 
