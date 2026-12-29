@@ -59,6 +59,11 @@ def pm25_to_aqi(pm25):
     return 500
 
 def generate_dataset(start_year=2022, end_year=2025, seed=42):
+    """Generate synthetic demo data from hand-authored ward profiles.
+
+    This is not a download or transformation of the Kaggle dataset.
+    """
+
     np.random.seed(seed)
     from datetime import datetime, timedelta
     import math
