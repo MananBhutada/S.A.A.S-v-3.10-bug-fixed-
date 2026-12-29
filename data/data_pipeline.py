@@ -2,13 +2,19 @@
 data/data_pipeline.py
 Project S.A.A.S. — Data Pipeline
 ==================================
-Generates, cleans, and prepares the Delhi AQI training dataset.
-Also re-trains the quantile models when new data arrives...will work on tft as well
+LEGACY synthetic Delhi-ward fixture generator and GradientBoosting quantile trainer.
 
-Run:
-    python data/data_pipeline.py --generate   # regenerate dataset
-    python data/data_pipeline.py --train      # retrain models
-    python data/data_pipeline.py --all        # both
+IMPORTANT:
+- --generate creates synthetic development data; it does NOT download or load
+  the confirmed Kaggle Indian Cities Air Quality 2022-2025 dataset.
+- --train expects the legacy synthetic schema. Do not use it to claim a
+  Kaggle-trained TFT.
+- The Kaggle source needs a separate, schema-validated preprocessing and TFT
+  training path before it can replace these legacy artifacts.
+
+Run only for legacy fixture/testing:
+    python data/data_pipeline.py --generate
+    python data/data_pipeline.py --train
 """
 import argparse, json, logging, os, sys
 import numpy as np
@@ -98,7 +104,7 @@ def generate_dataset(start_year=2022, end_year=2025, seed=42):
 
     df = pd.DataFrame(rows)
     df.to_csv(os.path.join(DATA_DIR, "delhi_aqi_2022_2025.csv"), index=False)
-    log.info("Generated %d rows", len(df))
+    log.warning("Generated %d SYNTHETIC legacy development rows; this is not the Kaggle source dataset.", len(df))
     return df
 
 def clean_and_feature(df=None):
@@ -179,7 +185,7 @@ def train_models(df=None):
         test_metrics[ward] = {"mae": round(mean_absolute_error(yw,p50),1),
                                "rmse": round(np.sqrt(mean_squared_error(yw,p50)),1)}
 
-    meta = {"model_name":"saas_gbq_v1","model_type":"GradientBoostingQuantile",
+    meta = {"model_name":"saas_gbq_legacy_synthetic_v1","model_type":"GradientBoostingQuantile",\n            "training_data_provenance":"legacy synthetic Delhi-ward fixture; NOT Kaggle Indian Cities Air Quality 2022-2025",
             "feature_cols":FEAT,"target_col":"aqi",
             "train_period":"2022-01-01 to 2024-06-30",
             "test_metrics":test_metrics,"wards":sorted(df["ward"].unique())}
