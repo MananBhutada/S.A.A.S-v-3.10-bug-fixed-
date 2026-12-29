@@ -13,6 +13,26 @@
 
 ---
 Live at - https://saas-v-310-bug-fixed-production.up.railway.app/dashboard
+
+## Research data provenance (2022–2025)
+
+The environmental dataset used in the original forecasting work is the Kaggle
+[Air Quality Dataset: Indian Cities (2022–2025)](https://www.kaggle.com/datasets/bhautikvekariya21/air-quality-dataset-indian-cities-2022-2025). It contains
+multi-city air-quality and meteorological observations. Download it separately;
+do not commit the raw dataset without confirming its license and redistribution
+terms. See [data/README.md](data/README.md) for the expected local placement and
+validation requirements.
+
+The legacy `data/data_pipeline.py --generate` path creates a synthetic,
+Delhi-ward-shaped development fixture. It is **not** the Kaggle dataset and
+must not be described as the original TFT training data or used as real
+observations. The production forecasting engine currently loads
+`_02_Intelligence/models/quantile_models.pkl` (GradientBoosting quantile
+models) when present; it does not prove that a TFT checkpoint is the active
+inference backend. Re-training or claiming a Kaggle-trained TFT requires
+matching the original training code, feature schema, target and saved
+checkpoint to the Kaggle source first.
+
 ## 🌍 Overview
 
 **Project S.A.A.S. — Smart Atmospheric Analysis & Suppression** is a modular AI + IoT platform engineered to transform conventional air-quality monitoring into a **predictive, intelligent, coordinated, and actionable environmental management system**.
