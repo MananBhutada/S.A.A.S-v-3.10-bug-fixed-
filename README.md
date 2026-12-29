@@ -796,3 +796,8 @@ All agents (Commander, Intel, Governance, Alert, Field) shut down cleanly when t
 ![Data Refresh](assests/demo_refresh_data.png)
 
 The `refresh_data.py` script can be run independently to pull fresh AQI data for all ten wards, useful for testing or manual updates outside the agent loop.
+
+
+## Historical dataset provenance
+
+The historical source identified for the original TFT work is the Kaggle **Air Quality Dataset: Indian Cities (2022–2025)**: https://www.kaggle.com/datasets/bhautikvekariya21/air-quality-dataset-indian-cities-2022-2025. See [data/DATASET_PROVENANCE.md](data/DATASET_PROVENANCE.md). The repository's `data/delhi_aqi_2022_2025.csv` is generated synthetic demo data from `data/data_pipeline.py`; it is not the Kaggle dataset and must not be represented as real measurements or the TFT source. Do not map multi-city observations to individual Delhi wards without station/ward evidence.
