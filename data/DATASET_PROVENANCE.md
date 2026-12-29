@@ -24,3 +24,7 @@ The public dataset description lists fields including `City`, `State`, `Datetime
 The Kaggle dataset is multi-city and city-level. For Delhi-specific forecasting, filter the exact Delhi city label and sort by `Datetime`. Do not relabel city observations as Narela/Rohini/etc. without a defensible station-to-ward mapping.
 
 Choose PM2.5 or PM10 as an explicit target for particulate forecasting. Do not silently substitute `US_AQI` for Indian AQI or particulate concentration. Record dataset version, filenames, row count, columns, city, target, units, missing-value treatment, feature engineering and chronological split boundaries.
+
+## Important checked-in implementation caveat
+
+The current tracked `data/data_pipeline.py` still trains GradientBoosting quantile models from `data/delhi_aqi_clean.csv`; its `--generate` path creates synthetic data. The tracked `_02_Intelligence/tft_engine.py` loads `quantile_models.pkl` for its active inference path (with a statistical fallback), while TFT checkpoint files are separate. Therefore, the Kaggle dataset is now documented as the intended/original TFT source, but the checked-in production training path has **not yet been migrated or proven to retrain the TFT from Kaggle**. Do not claim a new Kaggle-trained model or new metrics from these documentation/data-preparation changes alone. Reconcile the original TFT training script/checkpoint and the runtime backend before reporting model provenance.
