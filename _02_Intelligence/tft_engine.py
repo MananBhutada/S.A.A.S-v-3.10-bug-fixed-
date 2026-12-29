@@ -2,19 +2,17 @@
 02_Intelligence/tft_engine.py
 Project S.A.A.S. — Forecasting Engine
 ======================================
-Wraps trained Gradient-Boosting Quantile models (P10/P50/P90) for
-6-hour ahead AQI forecasting across all Delhi wards.
+Loads legacy GradientBoosting quantile models (P10/P50/P90) for AQI forecasts.
 
-Production note: models/quantile_models.pkl was trained on 262,800 rows of
-Delhi AQI data (2022-2025) with stratified ward/month sampling.
-Val MAE ~1.3 AQI units. Test MAE per ward: 0.5–1.2 AQI units.
+The active code path loads models/quantile_models.pkl. This is not a TFT
+inference implementation. The legacy data_pipeline.py creates synthetic
+Delhi-ward-shaped data; it is not the confirmed Kaggle Indian Cities Air
+Quality 2022-2025 source. See data/README.md for provenance and limitations.
 
-TFT (Temporal Fusion Transformer) weights are saved in models/saas_tft_v1/
-and require GPU to train fully (15-20 epochs on 8× A100 ~30 min).
-The GBQ models are a fully functional drop-in for CPU deployment.
-
-VSN re-weighting, quantile output, and the predict() interface are
-identical regardless of which backend is active....will have to revisit this for failproof systems...especially for models
+Do not claim this backend or its saved model was trained on the Kaggle source
+or is an active TFT until the training artifacts and feature lineage are
+verified. The original Kaggle-trained TFT pipeline/checkpoint must be
+recovered and connected separately.
 """
 
 from __future__ import annotations
