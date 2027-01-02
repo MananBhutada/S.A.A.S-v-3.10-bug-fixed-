@@ -308,12 +308,17 @@ def retrieve_policy_documents(collection: str = Query(...),
     from services.policy_rag import retrieve_policies
     try:
         index_path = BASE_DIR / "data" / "policy_rag_index.sqlite3"
+        if collection not in {"grap", "pgrap", "international"}:
+            raise ValueError("collection must be one of: grap, pgrap, international")
         if index_path.exists():
             from services.policy_vector_index import search_chunks
             result = search_chunks(q, collection, index_path, top_k=top_k)
             result.update({"collection": collection, "ward": ward,
                            "query": q,
                            "notice": "Retrieved source chunks are evidence, not legal advice. Confirm jurisdiction, effective dates and current official text."})
+            if ward:
+                from services.policy_history_eval import evaluate_ward_history
+                result["ward_context"] = evaluate_ward_history(ward, days=30)
             return result
         return retrieve_policies(collection, q, ward=ward, top_k=top_k)
     except ValueError as exc:
