@@ -285,6 +285,31 @@ main{max-width:1400px;margin:0 auto;padding:0 32px 70px}
     <span><b>S.A.A.S.</b> · Smart Atmospheric Analysis & Suppression</span>
     <span>Live environmental intelligence · Delhi · <a href="/digital-twin" style="color:var(--mint);text-decoration:none">Open Digital Twin →</a></span>
   </div>
+
+<!-- Policy intelligence: retrieval and simulation are advisory-only -->
+<section class="section" id="policy-intelligence">
+  <div class="section-head">
+    <div><div class="section-kicker">POLICY INTELLIGENCE · RETRIEVAL</div><div class="section-title">Ward-level policy library</div></div>
+    <div class="section-kicker">SOURCE-ATTRIBUTED · ADVISORY ONLY</div>
+  </div>
+  <div class="panel" style="padding:18px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <select id="policy-collection" class="rbtn" aria-label="Policy collection">
+        <option value="grap">1 · Indian GRAP & laws</option>
+        <option value="pgrap">2 · Predictive P-GRAP (simulation)</option>
+        <option value="international">3 · International practices</option>
+      </select>
+      <select id="policy-ward" class="rbtn" aria-label="Ward">
+        <option value="">All wards</option>
+      </select>
+      <input id="policy-query" class="rbtn" style="min-width:220px;text-align:left" value="dust construction burning" aria-label="Search policy" placeholder="Search policy topics">
+      <button id="policy-search" class="rbtn" type="button">Retrieve policies ↗</button>
+      <button id="policy-simulate" class="rbtn" type="button">Simulate all wards</button>
+    </div>
+    <div id="policy-notice" style="font:9px/1.6 var(--mono);color:var(--amber);margin:13px 0">GRAP jurisdiction is Delhi-NCR. P-GRAP is an experimental, non-binding simulation. International materials are comparative only.</div>
+    <div id="policy-results" style="display:grid;gap:9px"><div style="color:var(--muted);font-size:11px">Choose a collection and retrieve relevant policy documents.</div></div>
+  </div>
+</section>
 </main>
 
 <script>
@@ -602,7 +627,57 @@ function renderComms() {
   const el=document.getElementById('comms-log');
   if(!COMMS.length){el.innerHTML='<div style="color:var(--m);font-size:11px;padding:8px">No messages</div>';return}
   document.getElementById('comms-meta').textContent=`${COMMS.length} total · agent_comms_log.json`;
-  const cols={HEARTBEAT:'#22c55e',ALERT_TRIGGER:'#ef4444',TASK_RESULT:'#00d4ff',FIELD_COMMAND:'#f59e0b',POLICY_VETO:'#f97316',DATA_SHARE:'#84cc16'};
+  const cols={HEARTBEAT:'#22c55e',ALERT_TR
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const results=$("policy-results"), collection=$("policy-collection"), ward=$("policy-ward");
+ function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=String(txt);return el;}
+ function card(title,meta,summary,actions,url){
+   const box=node("article");box.style.cssText="border:1px solid var(--line2);border-radius:8px;padding:12px;background:rgba(255,255,255,.02)";
+   const h=node("div",null,title);h.style.cssText="font-size:12px;font-weight:600;margin-bottom:5px";box.append(h);
+   const m=node("div",null,meta);m.style.cssText="font:9px var(--mono);color:var(--mint);margin-bottom:7px";box.append(m);
+   const p=node("p",null,summary);p.style.cssText="font-size:11px;line-height:1.6;color:var(--muted)";box.append(p);
+   if(actions&&actions.length){const ul=node("ul");ul.style.cssText="margin:8px 0 0 17px;color:var(--text);font-size:10px;line-height:1.7";actions.forEach(a=>ul.append(node("li",null,a)));box.append(ul);}
+   if(url){const a=node("a",null,"Official/source reference ↗");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.style.cssText="display:inline-block;margin-top:8px;color:var(--mint);font:9px var(--mono)";box.append(a);}
+   return box;
+ }
+ async function loadWards(){try{const r=await fetch("/api/wards");const d=await r.json();(d.wards||[]).forEach(w=>{const o=node("option",null,w.ward_id);o.value=w.ward_id;ward.append(o);});}catch(e){}}
+ async function retrieve(){
+   results.replaceChildren(node("div",null,"Retrieving policy references…"));
+   try{
+     const params=new URLSearchParams({collection:collection.value,q:$("policy-query").value||"air quality",top_k:"8"});
+     if(ward.value)params.set("ward",ward.value);
+     const r=await fetch("/api/policies/retrieve?"+params);const d=await r.json();
+     if(!r.ok)throw new Error(d.detail||"Retrieval failed");
+     results.replaceChildren();
+     (d.results||[]).forEach(x=>results.append(card(x.title,(x.id||"")+" · "+(x.jurisdiction||"")+" · "+(x.status||x.type||"reference"),x.summary,x.actions||x.transferable_practices,x.source_url)));
+     if(!d.results||!d.results.length)results.append(node("div",null,"No matching documents. Try broader keywords."));
+     $("policy-notice").textContent=d.notice||"Reference summaries only. Verify current legal text and jurisdiction before action.";
+   }catch(e){results.replaceChildren(node("div",null,e.message));}
+ }
+ async function simulate(){
+   results.replaceChildren(node("div",null,"Running ward-level P-GRAP simulation…"));
+   try{
+     const path=ward.value?"/api/policies/pgrap/simulate/"+encodeURIComponent(ward.value):"/api/policies/pgrap/simulate";
+     const r=await fetch(path),d=await r.json();if(!r.ok)throw new Error(d.detail||"Simulation failed");
+     results.replaceChildren();
+     (d.wards||[d]).forEach(w=>{
+       const rec=w.recommendations||[];
+       results.append(card((w.ward_id||"Ward")+" · "+(w.available?w.stage_name:"Forecast unavailable"),
+         "P90 "+(w.forecast_p90??"—")+" · Current AQI "+(w.current_aqi??"—")+" · NON-BINDING SIMULATION",
+         w.reason||"Proposed early-warning policy result; does not execute actions.",rec,null));
+     });
+     $("policy-notice").textContent="P-GRAP thresholds: 50 / 150 / 250 / 350 AQI on forecast P90. This is an experimental simulation, not statutory GRAP. Human authority approval is required.";
+   }catch(e){results.replaceChildren(node("div",null,e.message));}
+ }
+ $("policy-search").addEventListener("click",retrieve);
+ $("policy-simulate").addEventListener("click",simulate);
+ collection.addEventListener("change",()=>{if(collection.value==="pgrap")simulate();else retrieve();});
+ loadWards();
+})();
+</script>
+IGGER:'#ef4444',TASK_RESULT:'#00d4ff',FIELD_COMMAND:'#f59e0b',POLICY_VETO:'#f97316',DATA_SHARE:'#84cc16'};
   el.innerHTML=[...COMMS].reverse().slice(0,60).map(m=>{
     const col=cols[m.message_type]||'#6b7280';
     const p=m.payload||{};

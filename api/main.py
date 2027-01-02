@@ -287,6 +287,48 @@ def analytics_summary():
         },
     }
 
+# ── policy RAG (separate from existing governance engine) ─────────────────────
+@app.get("/api/policies/collections")
+def get_policy_collections():
+    from services.policy_rag import load_policy_library
+    library = load_policy_library()
+    return {"collections": [
+        {"id": key, "label": value.get("label"),
+         "jurisdiction": value.get("jurisdiction"),
+         "status": value.get("status", "curated_reference")}
+        for key, value in library["collections"].items()
+    ], "notice": library.get("notice")}
+
+
+@app.get("/api/policies/retrieve")
+def retrieve_policy_documents(collection: str = Query(...),
+                              q: str = Query("air quality"),
+                              ward: Optional[str] = None,
+                              top_k: int = Query(5, ge=1, le=20)):
+    from services.policy_rag import retrieve_policies
+    try:
+        return retrieve_policies(collection, q, ward=ward, top_k=top_k)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.get("/api/policies/pgrap/simulate")
+def simulate_predictive_pgrap():
+    from services.policy_rag import simulate_all_wards
+    state = load_state()
+    return simulate_all_wards(state.get("wards", {}))
+
+
+@app.get("/api/policies/pgrap/simulate/{ward_id}")
+def simulate_predictive_pgrap_ward(ward_id: str):
+    from services.policy_rag import simulate_ward_policy
+    state = load_state()
+    ward = state.get("wards", {}).get(ward_id)
+    if ward is None:
+        raise HTTPException(404, f"Ward '{ward_id}' not found in bridge state")
+    return simulate_ward_policy(ward_id, ward)
+
+
 # ── manual refresh ────────────────────────────────────────────────────────────
 @app.post("/api/refresh")
 def trigger_refresh():
