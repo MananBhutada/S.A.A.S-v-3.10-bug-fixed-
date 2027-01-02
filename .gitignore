@@ -37,3 +37,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Runtime policy RAG index (rebuild from verified source documents)
+data/policy_rag_index.sqlite3*

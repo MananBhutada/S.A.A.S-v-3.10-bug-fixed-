@@ -307,9 +307,29 @@ def retrieve_policy_documents(collection: str = Query(...),
                               top_k: int = Query(5, ge=1, le=20)):
     from services.policy_rag import retrieve_policies
     try:
+        index_path = BASE_DIR / "data" / "policy_rag_index.sqlite3"
+        if collection not in {"grap", "pgrap", "international"}:
+            raise ValueError("collection must be one of: grap, pgrap, international")
+        if index_path.exists():
+            from services.policy_vector_index import search_chunks
+            result = search_chunks(q, collection, index_path, top_k=top_k)
+            if not result.get("results"):
+                # Keep the curated starter corpus searchable until verified source files are ingested.
+                result = retrieve_policies(collection, q, ward=ward, top_k=top_k)
+                result["retrieval_mode"] = "curated_lexical_fallback"
+            result.update({"collection": collection, "ward": ward,
+                           "query": q,
+                           "notice": "Retrieved source chunks are evidence, not legal advice. Confirm jurisdiction, effective dates and current official text."})
+            if ward:
+                from services.policy_history_eval import evaluate_ward_history
+                result["ward_context"] = evaluate_ward_history(ward, days=30)
+            return result
         return retrieve_policies(collection, q, ward=ward, top_k=top_k)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
+    except Exception:
+        log.exception("Policy retrieval failed")
+        raise HTTPException(503, "Policy retrieval index is unavailable")
 
 
 @app.get("/api/policies/pgrap/simulate")
@@ -327,6 +347,36 @@ def simulate_predictive_pgrap_ward(ward_id: str):
     if ward is None:
         raise HTTPException(404, f"Ward '{ward_id}' not found in bridge state")
     return simulate_ward_policy(ward_id, ward)
+
+
+# ── versioned semantic policy retrieval and historical evidence ──────────────
+@app.get("/api/policies/history/{ward_id}")
+def get_policy_ward_history(ward_id: str, days: int = Query(30, ge=1, le=365)):
+    from services.policy_history_eval import evaluate_ward_history
+    try:
+        return evaluate_ward_history(ward_id, days=days)
+    except Exception as exc:
+        log.exception("Policy historical evidence query failed")
+        raise HTTPException(503, "Historical database evidence is unavailable")
+
+
+@app.get("/api/policies/index/status")
+def get_policy_index_status():
+    from services.policy_vector_index import connect
+    index_path = BASE_DIR / "data" / "policy_rag_index.sqlite3"
+    if not index_path.exists():
+        return {"available": False, "documents": 0, "chunks": 0,
+                "message": "Run python -m services.policy_ingestion after adding verified sources."}
+    try:
+        with connect(index_path) as db:
+            docs = db.execute("SELECT COUNT(*) FROM documents WHERE active=1").fetchone()[0]
+            chunks = db.execute("SELECT COUNT(*) FROM policy_chunks c JOIN documents d USING(version_id) WHERE d.active=1").fetchone()[0]
+            embedded = db.execute("SELECT COUNT(*) FROM policy_chunks c JOIN documents d USING(version_id) WHERE d.active=1 AND c.embedding_json IS NOT NULL").fetchone()[0]
+        return {"available": True, "documents": docs, "chunks": chunks,
+                "embedded_chunks": embedded, "lexical_chunks": chunks - embedded}
+    except Exception:
+        log.exception("Policy index status failed")
+        raise HTTPException(503, "Policy index is unreadable")
 
 
 # ── manual refresh ────────────────────────────────────────────────────────────

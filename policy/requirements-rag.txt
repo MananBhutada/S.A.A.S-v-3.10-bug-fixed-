@@ -1,0 +1,4 @@
+# Optional semantic retrieval dependencies; deliberately excluded from core Docker install.
+# Install only when enabling local embeddings and cross-encoder reranking:
+sentence-transformers>=3.0.0
+pypdf>=4.0.0
