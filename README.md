@@ -801,3 +801,8 @@ The `refresh_data.py` script can be run independently to pull fresh AQI data for
 ## Historical dataset provenance
 
 The historical source identified for the original TFT work is the Kaggle **Air Quality Dataset: Indian Cities (2022–2025)**: https://www.kaggle.com/datasets/bhautikvekariya21/air-quality-dataset-indian-cities-2022-2025. See [data/DATASET_PROVENANCE.md](data/DATASET_PROVENANCE.md). The repository's `data/delhi_aqi_2022_2025.csv` is generated synthetic demo data from `data/data_pipeline.py`; it is not the Kaggle dataset and must not be represented as real measurements or the TFT source. Do not map multi-city observations to individual Delhi wards without station/ward evidence.
+
+
+## Policy intelligence and retrieval pipeline
+
+The policy intelligence layer keeps Indian GRAP references, proposed non-binding P-GRAP simulation rules, and international comparisons in separate collections. The follow-up RAG pipeline supports source-file ingestion, section-aware chunking, SHA-256 version tracking, optional dense embeddings, hybrid retrieval, optional cross-encoder reranking, and descriptive ward-history evidence. Start with [the ingestion and deployment guide](docs/policy-rag.md) and [source metadata instructions](policy/sources/README.md). Optional semantic dependencies are installed separately with `pip install -r policy/requirements-rag.txt`; the base API retains lexical fallback when models are unavailable. Source documents must be verified against issuing authorities before being labelled current.
