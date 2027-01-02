@@ -1,9 +1,9 @@
 name: S.A.A.S. CI
 on:
   push:
-    branches: [main, develop]
+    branches: [master, main, develop]
   pull_request:
-    branches: [main]
+    branches: [master, main]
 jobs:
   test:
     runs-on: ubuntu-latest
