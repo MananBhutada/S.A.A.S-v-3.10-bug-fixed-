@@ -28,10 +28,23 @@ def connect(path:Path):
     """)
     return db
 
+_EMBEDDERS={}
+_RERANKERS={}
 def _embedder(model_name:str=DEFAULT_EMBED_MODEL):
+    if model_name in _EMBEDDERS: return _EMBEDDERS[model_name]
     try: from sentence_transformers import SentenceTransformer
     except ImportError: return None
-    return SentenceTransformer(model_name)
+    try: model=SentenceTransformer(model_name)
+    except Exception: return None
+    _EMBEDDERS[model_name]=model
+    return model
+
+def _reranker(model_name:str=DEFAULT_RERANK_MODEL):
+    if model_name in _RERANKERS: return _RERANKERS[model_name]
+    from sentence_transformers import CrossEncoder
+    model=CrossEncoder(model_name)
+    _RERANKERS[model_name]=model
+    return model
 
 def _vector(texts:list[str],model_name:str=DEFAULT_EMBED_MODEL):
     model=_embedder(model_name)
@@ -70,9 +83,20 @@ def _cosine(a:list[float],b:list[float])->float:
     na=math.sqrt(sum(x*x for x in a)); nb=math.sqrt(sum(y*y for y in b))
     return dot/(na*nb) if na and nb else 0.0
 
-def _lexical(query:str,text:str)->float:
-    q=set(query.lower().split()); d=set(text.lower().split())
-    return len(q&d)/max(1,len(q))
+def _terms(value:str)->list[str]:
+    import re
+    return [t for t in re.findall(r"[a-z0-9]+",value.lower()) if len(t)>1]
+
+def _bm25(query:str,text:str,avg_len:float=120.0)->float:
+    # Single-query BM25-like local score; collection IDF is applied in search_chunks below.
+    q=_terms(query); d=_terms(text)
+    if not q or not d:return 0.0
+    from collections import Counter
+    counts=Counter(d); score=0.0; k1=1.2; b=0.75
+    for term in set(q):
+        tf=counts.get(term,0)
+        if tf: score += (tf*(k1+1))/(tf+k1*(1-b+b*len(d)/max(avg_len,1)))
+    return score
 
 def search_chunks(query:str,collection:str,db_path:Path,top_k:int=8,candidate_k:int=40,
                   use_reranker:bool=True)->dict[str,Any]:
@@ -86,10 +110,17 @@ def search_chunks(query:str,collection:str,db_path:Path,top_k:int=8,candidate_k:
     if any(row["embedding_json"] for row in rows):
         model=_embedder()
         if model is not None:
-            query_vec=model.encode_query([query],normalize_embeddings=True,show_progress_bar=False)[0].tolist()
+            try: query_vec=model.encode_query([query],normalize_embeddings=True,show_progress_bar=False)[0].tolist()
+            except Exception: query_vec=None
+    avg_len=sum(len(_terms(row["text"])) for row in rows)/max(1,len(rows))
+    terms=set(_terms(query))
+    df={term:sum(1 for row in rows if term in set(_terms(row["text"]))) for term in terms}
     ranked=[]
     for row in rows:
-        lexical=_lexical(query,row["text"])
+        raw=_bm25(query,row["text"],avg_len)
+        # Smooth IDF, then bounded normalization keeps lexical and cosine scores comparable.
+        lexical=sum((math.log(1+(len(rows)-df[t]+0.5)/(df[t]+0.5)) if df[t] else 0.0)
+                    for t in terms if t in set(_terms(row["text"]))) * min(1.0,raw/4.0)
         dense=0.0
         if query_vec and row["embedding_json"]:
             dense=_cosine(query_vec,json.loads(row["embedding_json"]))
@@ -100,14 +131,13 @@ def search_chunks(query:str,collection:str,db_path:Path,top_k:int=8,candidate_k:
     reranker_used=False
     if use_reranker and candidates:
         try:
-            from sentence_transformers import CrossEncoder
-            reranker=CrossEncoder(DEFAULT_RERANK_MODEL)
+            reranker=_reranker()
             pairs=[(query,item[3]["text"]) for item in candidates]
             scores=reranker.predict(pairs).tolist()
             candidates=sorted(zip(scores,candidates),key=lambda x:-float(x[0]))
             ranked_out=[(float(s),item[1],item[2],item[3]) for s,item in candidates[:top_k]]
             reranker_used=True
-        except (ImportError,OSError,RuntimeError,ValueError):
+        except Exception:
             ranked_out=candidates[:top_k]
     else: ranked_out=candidates[:top_k]
     results=[]
