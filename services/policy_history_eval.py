@@ -9,7 +9,7 @@ def evaluate_ward_history(ward_id:str,days:int=30)->dict[str,Any]:
     cutoff=datetime.now(timezone.utc)-timedelta(days=days)
     with get_session() as session:
         rows=session.query(WardReading).filter(WardReading.ward_id==ward_id,
-             WardReading.timestamp>=cutoff).order_by(WardReading.timestamp.asc()).all()
+             WardReading.timestamp>=cutoff).order_by(WardReading.timestamp.asc()).limit(1000).all()
         actions=session.query(PGRAPAction).filter(PGRAPAction.ward_id==ward_id,
              PGRAPAction.timestamp>=cutoff).order_by(PGRAPAction.timestamp.asc()).all()
         alerts=session.query(Alert).filter(Alert.ward_id==ward_id,
