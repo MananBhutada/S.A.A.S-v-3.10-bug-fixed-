@@ -313,6 +313,10 @@ def retrieve_policy_documents(collection: str = Query(...),
         if index_path.exists():
             from services.policy_vector_index import search_chunks
             result = search_chunks(q, collection, index_path, top_k=top_k)
+            if not result.get("results"):
+                # Keep the curated starter corpus searchable until verified source files are ingested.
+                result = retrieve_policies(collection, q, ward=ward, top_k=top_k)
+                result["retrieval_mode"] = "curated_lexical_fallback"
             result.update({"collection": collection, "ward": ward,
                            "query": q,
                            "notice": "Retrieved source chunks are evidence, not legal advice. Confirm jurisdiction, effective dates and current official text."})
