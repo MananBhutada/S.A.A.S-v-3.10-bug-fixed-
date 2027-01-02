@@ -29,6 +29,19 @@ def retrieve_policies(collection: str, query: str, ward: str | None = None,
     bucket = library["collections"][collection]
     q = _tokens(query)
     docs = bucket.get("documents", [])
+    if collection == "pgrap":
+        docs = [{
+            "id": f"PGRAP-STAGE-{stage['stage']}",
+            "title": f"Proposed P-GRAP {stage['name']} (Stage {stage['stage']})",
+            "type": "non_binding_simulation_policy",
+            "jurisdiction": bucket.get("jurisdiction"),
+            "status": bucket.get("status"),
+            "topics": ["predictive AQI", "forecast P90", "ward action", "early warning"],
+            "summary": stage["description"] + " Threshold: " +
+                       str(stage.get("forecast_p90_gte", "below 50")) + " AQI.",
+            "actions": bucket.get("rules", []),
+            "threshold": stage.get("forecast_p90_gte")
+        } for stage in bucket.get("stages", [])]
     ranked = []
     for doc in docs:
         text = " ".join([doc.get("title", ""), doc.get("summary", ""),
